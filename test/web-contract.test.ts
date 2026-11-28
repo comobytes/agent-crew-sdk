@@ -1,18 +1,34 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { PluginSkillRun, WebPluginContext } from '../src/web.js';
+import type { NewTaskDraft, StartTaskOptions, WebPluginContext } from '../src/web.js';
 
-// Compile-time checks (`npm run typecheck`) that the skill methods are optional and usable as documented.
+// Compile-time checks (`npm run typecheck`) that the task methods are optional and the options work as documented.
 const olderHost: WebPluginContext = { id: 'x', api: async () => undefined as never, on: () => () => {} };
 
-test('a context without the skill methods is still valid, so plugins must check for them', async () => {
-  assert.equal(olderHost.runSkill, undefined);
-  assert.equal(await olderHost.runsFor?.('PROJ-1'), undefined);
+test('a context without the task methods is still valid, so plugins must check for them', async () => {
+  assert.equal(olderHost.startTask, undefined);
+  assert.equal(await olderHost.listWorkflows?.(), undefined);
 });
 
-test('a host with the skill methods', async () => {
-  const run: PluginSkillRun = { state: 'done', skill: 'triage', startedAt: 1, report: 'ok' };
-  const host: WebPluginContext = { ...olderHost, runSkill: async () => {}, runsFor: async () => [run] };
-  await host.runSkill?.('triage', 'PROJ-1', { repoPath: '/r', link: { label: 'PROJ-1' } });
-  assert.deepEqual(await host.runsFor?.('PROJ-1'), [run]);
+test('one task object serves newTask and startTask, in both modes', async () => {
+  const task: NewTaskDraft = { title: 't', problem: 'everything the agent needs', link: { label: 'PROJ-1' } };
+  const started: StartTaskOptions[] = [];
+  const host: WebPluginContext = { ...olderHost, newTask: () => {}, startTask: async (_task, options) => { started.push(options); } };
+  host.newTask?.(task);
+  await host.startTask?.(task, { mode: 'interactive' });
+  await host.startTask?.(task, { mode: 'interactive', skill: 'triage', repos: [{ path: '/a', primary: true }, { path: '/b', base: 'develop' }] });
+  await host.startTask?.(task, { mode: 'workflow', workflowId: 'feature', repos: [{ path: '/a' }], isolate: false });
+  assert.deepEqual(started.map((o) => o.mode), ['interactive', 'interactive', 'workflow']);
 });
+
+// Never called: each line must be a type error.
+export const refused = (host: Required<WebPluginContext>) => {
+  // @ts-expect-error a workflow defines its own steps
+  void host.startTask({}, { mode: 'workflow', workflowId: 'f', repos: [], skill: 's' });
+  // @ts-expect-error an interactive session has no workflow
+  void host.startTask({}, { mode: 'interactive', workflowId: 'f' });
+  // @ts-expect-error a workflow needs repositories
+  void host.startTask({}, { mode: 'workflow', workflowId: 'f' });
+  // @ts-expect-error the mode is never implied
+  void host.startTask({}, { skill: 's' });
+};

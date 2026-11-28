@@ -10,42 +10,60 @@ export type WebPluginContext = {
   /** Opens the New Task dialog with this plugin as the source and the draft filled in (e.g. a "Start task" button on a ticket). Absent on older hosts. */
   newTask?(draft: NewTaskDraft): void;
   /**
-   * Starts a chat session that runs a skill, right away. The skill must be in the repository's `.claude/skills`
-   * (committed, when the run is isolated). Resolves once the session has started, not when the skill finishes:
-   * follow it with `runsFor`. Rejects with the app's message if it cannot start. Absent on older hosts.
+   * Starts the task right away (an interactive session or a workflow) and opens it in Agent Crew, where the user carries on.
+   * The same object works with `newTask`, which lets the user review it first; here `task.problem` is required.
+   * The user does not review the task before an agent reads it, so call this only from something they clicked.
+   * Resolves once the run has started. Rejects with the app's message if it cannot start. Absent on older hosts.
    */
-  runSkill?(skill: string, arg: string, options: RunSkillOptions): Promise<void>;
-  /** This plugin's skill runs whose link has this label (e.g. an issue key), newest first. Absent on older hosts. */
-  runsFor?(label: string): Promise<PluginSkillRun[]>;
+  startTask?(task: NewTaskDraft, options: StartTaskOptions): Promise<void>;
+  /** The workflows `startTask` accepts. They differ between installations, so do not assume an id exists. Absent on older hosts. */
+  listWorkflows?(): Promise<WorkflowSummary[]>;
 };
 
-export type RunSkillOptions = {
-  /** Absolute path of the repository to run in. The plugin chooses it. */
-  repoPath: string;
-  /** What the run is about. It is shown on the run, and `runsFor` finds the run by its label. */
-  link: { label: string; url?: string };
-  /** Work in a new git worktree (default). `false` runs in `repoPath` itself, so the skill can change your checkout. */
-  isolate?: boolean;
+/**
+ * A task from a plugin, the same for every source: whatever is specific to it (a ticket, a pull request, a stack
+ * trace) goes into `problem`, as text or Markdown, with everything the agent needs to start.
+ */
+export type NewTaskDraft = {
+  /** The name shown in Agent Crew. */
+  title?: string;
+  problem?: string;
+  /** Where the task came from. Shown on the run; `startTask` also tells the agent. */
+  link?: { label: string; url?: string };
 };
 
-export type PluginSkillRun = {
-  /** `done`: the agent finished its turn. The session may still be open for a reply. */
-  state: 'running' | 'done' | 'failed';
-  skill: string;
-  /** Milliseconds since the epoch. */
-  startedAt: number;
-  /** One line: the start of the agent's answer, or why it failed. */
-  summary?: string;
-  /** The agent's last answer, once it is done. */
-  report?: string;
-  /** Estimated cost, formatted (e.g. `$0.042`). */
-  cost?: string;
-  /** Opens the run in Agent Crew. */
-  url?: string;
+export type RunRepo = {
+  /** Absolute path of a local repository. */
+  path: string;
+  /** Agents start here and may also work in the others. The first one marked wins; without a mark, the first. */
+  primary?: boolean;
+  /** Branch the worktree starts from (isolated runs only). Default: the one saved in Agent Crew, else the one checked out. */
+  base?: string;
 };
 
-/** What a plugin hands to the New Task dialog: text for the form, and where it came from (shown on the run). */
-export type NewTaskDraft = { title?: string; problem?: string; link?: { label: string; url?: string } };
+export type StartTaskOptions =
+  /** The user works with one agent, optionally starting with a skill. */
+  | {
+    mode: 'interactive';
+    skill?: string;
+    /** Leave out for work that needs no local code: the session starts in an empty folder. */
+    repos?: RunRepo[];
+    /** Only with `repos`. Default `true`: a new git worktree per repository. `false` works in the checkouts themselves. */
+    isolate?: boolean;
+    workflowId?: never;
+  }
+  /** The workflow's steps and agents do the work, with its usual approvals. */
+  | {
+    mode: 'workflow';
+    /** From `listWorkflows()`. */
+    workflowId: string;
+    /** At least one. */
+    repos: RunRepo[];
+    isolate?: boolean;
+    skill?: never;
+  };
+
+export type WorkflowSummary = { id: string; name: string };
 
 export type NewTaskProps = {
   ctx: WebPluginContext;

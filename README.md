@@ -116,19 +116,32 @@ const NewTask = ({ ctx, open, linked, onPick, onClear }: NewTaskProps) => {
 export default defineWebPlugin({ Tab, NewTask });   // either or both
 ```
 
-### Running skills
+### Starting tasks
 
-`ctx.runSkill` starts a chat session that runs a skill in a repository your plugin chooses, and `ctx.runsFor` reports how it went. Both are absent on older versions of Agent Crew, so check before calling them.
+A task is the same object for every plugin: `{ title?, problem, link? }`. Put everything the agent needs into `problem` (a ticket's description and comments, a pull request, a stack trace); the app does not shorten or interpret it.
 
 ```tsx
-if (ctx.runSkill) await ctx.runSkill('triage-investigation', 'PROJ-1', { repoPath: '/path/to/repo', link: { label: 'PROJ-1', url } });
-const [latest] = (await ctx.runsFor?.('PROJ-1')) ?? [];   // { state, skill, startedAt, summary?, report?, cost?, url? }
+const task = { title: 'PROJ-1: Login fails', problem: ticketAsMarkdown, link: { label: 'PROJ-1', url } };
+
+ctx.newTask?.(task);                                                                // the user reviews it first
+await ctx.startTask?.(task, { mode: 'interactive', skill: 'triage-investigation' }); // one agent, starts now, no repository
+await ctx.startTask?.(task, { mode: 'workflow', workflowId, repos: [{ path: '/code/api', primary: true }, { path: '/code/web', base: 'develop' }] });
 ```
 
-- The session **starts right away, without asking the user**. Call it from something the user clicked, and tell them which repository it runs in.
-- The skill must be in the repository's `.claude/skills`. The run uses a new git worktree, so the skill must be committed. `isolate: false` runs in the checkout itself.
-- A worktree keeps changes off your checkout. It is not a sandbox: the agent keeps its usual tools.
-- `arg` is given to the agent as text. Pass identifiers such as an issue key, not untrusted free text.
+| option | `interactive` | `workflow` |
+| --- | --- | --- |
+| `skill` | optional | not accepted: the workflow defines its steps |
+| `workflowId` | not accepted | required, from `ctx.listWorkflows()` |
+| `repos` | optional; without it the session starts in an empty folder | at least one |
+| `isolate` | only with `repos`; default `true` | default `true` |
+
+- **Repositories:** paths are absolute. Agents start in the `primary` one (the first marked, else the first) and may work in the others. Repeated paths count once. When isolated, each gets a worktree on the same branch name, so each needs git and at least one commit. `base` is only accepted when isolated.
+- **Limits:** `problem` can be up to 24,000 characters. A longer one is refused, never cut.
+- **No result comes back.** The app opens the run and the user carries on there.
+- **Starts without a review.** Call it only from something the user clicked. `problem` often holds text other people wrote: the app labels it as reference material, which does not guarantee an agent ignores instructions in it. A worktree is not a sandbox.
+- **Skills** are loaded the way Claude Code loads them in that folder. The app does not check that the skill exists. A project skill needs its repository (committed, when isolated).
+- **Plugin agent tools** do not reach interactive sessions that run in the terminal, so do not rely on them for what the agent needs to start.
+- Both methods are absent on older versions of Agent Crew: check before calling them.
 
 `react`, `react-dom`, `antd` and `styled-components` are the app's own copies (the build leaves them out). Anything else, including icons, is bundled into `web.js`. A crash in a plugin's UI is contained to that plugin.
 
@@ -156,7 +169,7 @@ npm version patch          # or minor / major: updates package.json, commits and
 git push --follow-tags
 ```
 
-Before 1.0, a minor release may break plugins; patch releases do not. From 1.0, removing or changing part of the contract (including a major upgrade of a shared library) is a major release.
+Before 1.0, **any release, patches included, may break plugins**: pin an exact version if that matters. `0.1.3` removed `ctx.runSkill`, `ctx.runsFor` and `PluginSkillRun` (added in `0.1.2`) in favour of `ctx.startTask`, which returns no result. From 1.0, removing or changing part of the contract (including a major upgrade of a shared library) is a major release.
 
 Publishing relies on a trusted publisher in the package's settings on npmjs.com: GitHub Actions, organization `comobytes`, repository `agent-crew-sdk`, workflow `release.yml`, with the `npm publish` action allowed. A new trusted publisher expires unless it publishes successfully within 2 days.
 
