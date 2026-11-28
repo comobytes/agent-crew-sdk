@@ -1,0 +1,14 @@
+{
+  "id": "hello",
+  "name": "Hello",
+  "version": "1.0.0",
+  "description": "Smallest possible plugin: a server route, a live message to the UI and a tab.",
+  "server": "server.mjs",
+  "web": "web.js",
+  "tab": { "title": "Hello", "icon": "smile" },
+  "settings": [
+    { "key": "greeting", "label": "Greeting", "type": "string", "default": "Hello", "description": "Shown at the top of the tab." },
+    { "key": "apiKey", "label": "API key", "type": "secret", "description": "Example secret: it reaches server.mjs, never the browser." }
+  ],
+  "auth": [{ "kind": "key", "setting": "apiKey", "where": "https://example.com/settings/tokens" }]
+}
