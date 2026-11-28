@@ -42,6 +42,7 @@ Settings → Plugins → **Install from Git** clones a repository (`git@host:org
 ```
 
 - `id` must equal the folder name. Setting types: `string`, `secret`, `boolean`, `number`. The host renders the form and stores the values; **secrets reach `server.mjs` only**, the browser just learns whether they are set.
+- `"multiselect": true` on a `string` setting makes it a searchable list the user picks several values from. Return the choices from `settingOptions(key)` in `definePlugin`: `{ options: [{ value, label? }], truncated? }`. The value stays comma-separated text, and the user can also type one that is not listed, so values must not contain commas or whitespace. The list is asked for while the plugin runs, uses the saved settings and sign-in, and is filtered in the browser as the user types. Hosts that do not know the flag show a text box.
 - `auth` (optional) declares how the plugin signs in; see [Authentication](#authentication).
 - Tab icons: `api bug cloud code message robot smile tool` (default: an app grid). `tab` needs `web`.
 

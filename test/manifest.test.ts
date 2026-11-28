@@ -46,3 +46,10 @@ test('settings are validated', () => {
   assert.throws(() => fromManifestFileToInternalManifest({ ...base, settings: [{ key: 'a' }, { key: 'a' }] }, 'jira'), /unique/);
   assert.throws(() => fromManifestFileToInternalManifest({ ...base, settings: [{ key: 'n', type: 'number', default: 'x' }] }, 'jira'), /not a number/);
 });
+
+test('multiselect is kept on a string setting, dropped unless true, and refused on other types', () => {
+  const field = (extra: object) => fromManifestFileToInternalManifest({ ...base, settings: [{ key: 'repos', label: 'Repos', ...extra }] }, 'jira').settings[0];
+  assert.equal(field({ multiselect: true }).multiselect, true);
+  assert.equal('multiselect' in field({ multiselect: 'yes' }), false);
+  for (const type of ['secret', 'boolean', 'number']) assert.throws(() => field({ type, multiselect: true }), /only on a string setting/, type);
+});

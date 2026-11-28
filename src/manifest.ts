@@ -6,7 +6,11 @@ export type { PluginAuthKind, PluginAuthMethod, PluginValue };
 export type PluginFieldType = 'string' | 'secret' | 'boolean' | 'number';
 
 /** One setting the plugin declares in its manifest; the host renders the form and stores the values. */
-export type PluginSettingField = { key: string; label: string; type: PluginFieldType; description?: string; default?: PluginValue };
+export type PluginSettingField = {
+  key: string; label: string; type: PluginFieldType; description?: string; default?: PluginValue;
+  /** `string` only: a searchable list to pick several values from (`settingOptions`). Stored as comma-separated text. */
+  multiselect?: boolean;
+};
 
 /** `plugin.json`, validated. Paths are relative to the plugin folder. */
 export type PluginManifest = {
@@ -55,7 +59,8 @@ function toField(raw: unknown): PluginSettingField {
   if (!FIELD_TYPES.includes(type)) throw new Error(`plugin.json: setting "${key}" has unknown type "${String(f.type)}"`);
   const def = f.default;
   if (def !== undefined && type !== 'secret' && typeof def !== JS_TYPE[type]) throw new Error(`plugin.json: default of "${key}" is not a ${type}`);
-  return { key, label: str(f.label) || key, type, ...(str(f.description) ? { description: str(f.description) } : {}), ...(def !== undefined && type !== 'secret' ? { default: def as PluginValue } : {}) };
+  if (f.multiselect === true && type !== 'string') throw new Error(`plugin.json: setting "${key}": "multiselect" works only on a string setting`);
+  return { key, label: str(f.label) || key, type, ...(f.multiselect === true ? { multiselect: true } : {}), ...(str(f.description) ? { description: str(f.description) } : {}), ...(def !== undefined && type !== 'secret' ? { default: def as PluginValue } : {}) };
 }
 
 const AUTH_KINDS: PluginAuthKind[] = ['mcp', 'key', 'cli'];
