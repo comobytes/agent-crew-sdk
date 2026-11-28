@@ -116,6 +116,20 @@ const NewTask = ({ ctx, open, linked, onPick, onClear }: NewTaskProps) => {
 export default defineWebPlugin({ Tab, NewTask });   // either or both
 ```
 
+### Running skills
+
+`ctx.runSkill` starts a chat session that runs a skill in a repository your plugin chooses, and `ctx.runsFor` reports how it went. Both are absent on older versions of Agent Crew, so check before calling them.
+
+```tsx
+if (ctx.runSkill) await ctx.runSkill('triage-investigation', 'PROJ-1', { repoPath: '/path/to/repo', link: { label: 'PROJ-1', url } });
+const [latest] = (await ctx.runsFor?.('PROJ-1')) ?? [];   // { state, skill, startedAt, summary?, report?, cost?, url? }
+```
+
+- The session **starts right away, without asking the user**. Call it from something the user clicked, and tell them which repository it runs in.
+- The skill must be in the repository's `.claude/skills`. The run uses a new git worktree, so the skill must be committed. `isolate: false` runs in the checkout itself.
+- A worktree keeps changes off your checkout. It is not a sandbox: the agent keeps its usual tools.
+- `arg` is given to the agent as text. Pass identifiers such as an issue key, not untrusted free text.
+
 `react`, `react-dom`, `antd` and `styled-components` are the app's own copies (the build leaves them out). Anything else, including icons, is bundled into `web.js`. A crash in a plugin's UI is contained to that plugin.
 
 ## Build

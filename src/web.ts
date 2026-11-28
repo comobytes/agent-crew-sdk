@@ -9,6 +9,39 @@ export type WebPluginContext = {
   on(topic: string, listener: (data: unknown) => void): () => void;
   /** Opens the New Task dialog with this plugin as the source and the draft filled in (e.g. a "Start task" button on a ticket). Absent on older hosts. */
   newTask?(draft: NewTaskDraft): void;
+  /**
+   * Starts a chat session that runs a skill, right away. The skill must be in the repository's `.claude/skills`
+   * (committed, when the run is isolated). Resolves once the session has started, not when the skill finishes:
+   * follow it with `runsFor`. Rejects with the app's message if it cannot start. Absent on older hosts.
+   */
+  runSkill?(skill: string, arg: string, options: RunSkillOptions): Promise<void>;
+  /** This plugin's skill runs whose link has this label (e.g. an issue key), newest first. Absent on older hosts. */
+  runsFor?(label: string): Promise<PluginSkillRun[]>;
+};
+
+export type RunSkillOptions = {
+  /** Absolute path of the repository to run in. The plugin chooses it. */
+  repoPath: string;
+  /** What the run is about. It is shown on the run, and `runsFor` finds the run by its label. */
+  link: { label: string; url?: string };
+  /** Work in a new git worktree (default). `false` runs in `repoPath` itself, so the skill can change your checkout. */
+  isolate?: boolean;
+};
+
+export type PluginSkillRun = {
+  /** `done`: the agent finished its turn. The session may still be open for a reply. */
+  state: 'running' | 'done' | 'failed';
+  skill: string;
+  /** Milliseconds since the epoch. */
+  startedAt: number;
+  /** One line: the start of the agent's answer, or why it failed. */
+  summary?: string;
+  /** The agent's last answer, once it is done. */
+  report?: string;
+  /** Estimated cost, formatted (e.g. `$0.042`). */
+  cost?: string;
+  /** Opens the run in Agent Crew. */
+  url?: string;
 };
 
 /** What a plugin hands to the New Task dialog: text for the form, and where it came from (shown on the run). */
