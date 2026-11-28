@@ -1,6 +1,6 @@
 {
   "name": "@comobytes/agent-crew-sdk",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "SDK for writing Agent Crew plugins",
   "license": "Apache-2.0",
   "repository": {
