@@ -1,8 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-/** What a new plugin installs to get the SDK. A GitHub reference until the package is on npm. */
-export const SDK_SPEC = 'github:comobytes/agent-crew-sdk';
+/** What a new plugin installs to get the SDK: compatible releases of the version that created it. */
+export const SDK_SPEC = `^${(JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as { version: string }).version}`;
 
 const ID = /^[a-z0-9][a-z0-9_-]{0,39}$/;
 const titleOf = (id: string) => id.split(/[-_]/).filter(Boolean).map((w) => w[0].toUpperCase() + w.slice(1)).join(' ');

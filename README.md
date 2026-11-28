@@ -9,12 +9,12 @@ A plugin adds a **backend** (routes, settings, live messages, agent tools, run h
 └── web.js                        built from src/web.tsx (optional; needed for a tab or a New Task section)
 ```
 
-This is the SDK, `@comobytes/agent-crew-sdk`: types and helpers (`/web` for the browser part, `/manifest` for `plugin.json` types and validation) and the `agent-crew-plugin` command that creates and builds plugins. It is **not on npm yet**: install it from GitHub. No license has been chosen yet.
+This is the SDK, `@comobytes/agent-crew-sdk`: types and helpers (`/web` for the browser part, `/manifest` for `plugin.json` types and validation) and the `agent-crew-plugin` command that creates and builds plugins. Install it from npm.
 
 ## Quick start
 
 ```bash
-npm exec --yes --package=github:comobytes/agent-crew-sdk -- agent-crew-plugin new my-tool   # scaffolds ~/.agent-crew/plugins/my-tool (--dir to put it elsewhere)
+npx --yes --package=@comobytes/agent-crew-sdk agent-crew-plugin new my-tool   # scaffolds ~/.agent-crew/plugins/my-tool (--dir to put it elsewhere)
 cd ~/.agent-crew/plugins/my-tool
 npm install
 npm run watch                                 # or `npm run build` for a single build
@@ -132,3 +132,20 @@ npm run test:package   # installs the packed SDK in an empty folder and builds a
 ```
 
 Agent Crew itself depends on this package: the plugin types, manifest validation and shared-library list here are the contract it runs. A change to them reaches the app when it updates the version it installs.
+
+## Releasing
+
+Pushing a tag `v<version>` runs `.github/workflows/release.yml`, which checks the package and publishes it to npm through trusted publishing (no stored token). From an up-to-date `main`:
+
+```bash
+npm version patch          # or minor / major: updates package.json, commits and tags
+git push --follow-tags
+```
+
+Before 1.0, a minor release may break plugins; patch releases do not. From 1.0, removing or changing part of the contract (including a major upgrade of a shared library) is a major release.
+
+The **first** version is published by hand (`npm login`, then `npm publish`), because npm only lets you add a trusted publisher to a package that exists. Afterwards add it in the package's settings on npmjs.com: GitHub Actions, organization `comobytes`, repository `agent-crew-sdk`, workflow `release.yml`.
+
+## License
+
+[Apache-2.0](LICENSE)

@@ -5,11 +5,13 @@ import os from 'node:os';
 import path from 'node:path';
 import { scaffoldPlugin, toScaffoldFiles } from '../src/scaffold.js';
 
+const { version } = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+
 test('the scaffold names the plugin and holds nothing specific to this machine', () => {
   const files = toScaffoldFiles('my-tool');
   const manifest = JSON.parse(files['plugin.json']);
   assert.deepEqual([manifest.id, manifest.name, manifest.tab.title], ['my-tool', 'My Tool', 'My Tool']);
-  assert.equal(JSON.parse(files['package.json']).devDependencies['@comobytes/agent-crew-sdk'], 'github:comobytes/agent-crew-sdk');
+  assert.equal(JSON.parse(files['package.json']).devDependencies['@comobytes/agent-crew-sdk'], `^${version}`);
   assert.equal(JSON.parse(files['tsconfig.json']).compilerOptions.paths, undefined);
   assert.ok(!Object.values(files).join('').includes(os.homedir()));
   assert.match(files['src/server.ts'], /\/api\/p\/my-tool\/hello/);

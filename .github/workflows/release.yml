@@ -1,0 +1,27 @@
+name: Release
+
+# Push a tag like v0.2.0 to publish that version to npm.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+  id-token: write # npm trusted publishing: npm verifies this workflow, so no token is stored
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24 # ships an npm new enough for trusted publishing
+          registry-url: https://registry.npmjs.org
+      - run: node scripts/check-tag.mjs "$GITHUB_REF_NAME"
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run test:package
+      - run: npm publish
