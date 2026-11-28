@@ -19,6 +19,7 @@ jobs:
         with:
           node-version: 24 # ships an npm new enough for trusted publishing
           registry-url: https://registry.npmjs.org
+          package-manager-cache: false # a release installs from a clean slate
       - run: node scripts/check-tag.mjs "$GITHUB_REF_NAME"
       - run: npm ci
       - run: npm run typecheck

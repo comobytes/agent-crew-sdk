@@ -144,7 +144,7 @@ git push --follow-tags
 
 Before 1.0, a minor release may break plugins; patch releases do not. From 1.0, removing or changing part of the contract (including a major upgrade of a shared library) is a major release.
 
-The **first** version is published by hand (`npm login`, then `npm publish`), because npm only lets you add a trusted publisher to a package that exists. Afterwards add it in the package's settings on npmjs.com: GitHub Actions, organization `comobytes`, repository `agent-crew-sdk`, workflow `release.yml`.
+Publishing relies on a trusted publisher in the package's settings on npmjs.com: GitHub Actions, organization `comobytes`, repository `agent-crew-sdk`, workflow `release.yml`, with the `npm publish` action allowed. A new trusted publisher expires unless it publishes successfully within 2 days.
 
 ## License
 
