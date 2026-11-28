@@ -126,6 +126,11 @@ export type PluginRuns = {
 
 export type PluginTeardown = () => void | Promise<void>;
 
+/** One choice of a `multiselect` setting. `value` is what gets saved, so it must not contain a comma or whitespace. */
+export type PluginSettingOption = { value: string; label?: string };
+/** `truncated`: more choices exist than are listed. The user can still type one. */
+export type PluginSettingOptions = { options: PluginSettingOption[]; truncated?: boolean };
+
 export type PluginDefinition = {
   /** Runs when the plugin is enabled (and on every server start while it stays enabled). May return a teardown. */
   setup(ctx: PluginContext): void | PluginTeardown | Promise<void | PluginTeardown>;
@@ -135,4 +140,9 @@ export type PluginDefinition = {
   /** Optional: test one declared auth method for real (e.g. call the API with the key). Without it the host checks the CLI, the key and the MCP server itself. */
   checkAuth?(method: PluginAuthMethod): PluginAuthResult | Promise<PluginAuthResult>;
   validateSettings?(values: Record<string, PluginValue | undefined>): void | Promise<void>;
+  /**
+   * Optional: the choices of the `multiselect` setting `key`, looked up with the saved settings and sign-in. The host asks
+   * while the plugin runs and filters the list as the user types. Throw to say why it cannot load; typing still works.
+   */
+  settingOptions?(key: string): PluginSettingOptions | Promise<PluginSettingOptions>;
 };
